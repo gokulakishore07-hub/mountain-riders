@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mountain Riders: World Tour</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8ab5d2;font-family:Arial,sans-serif}
+#game{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;color:white;text-shadow:0 2px 4px #000;font-weight:bold;font-size:14px;line-height:1.65;pointer-events:none}
+#title{font-size:18px;letter-spacing:1px}
+#hint{position:fixed;top:12px;right:12px;color:white;text-shadow:0 2px 4px #000;font-size:12px;text-align:right}
+#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;gap:10px;align-items:end}
+.cluster{display:flex;gap:9px;align-items:end}
+button{border:1px solid #ffffff88;background:#101c2dcc;color:#fff;border-radius:15px;padding:16px 14px;font-weight:bold;font-size:13px;min-width:62px;min-height:58px;touch-action:none;box-shadow:0 3px 10px #0005}
+button:active{background:#d45b35}
+#start{position:fixed;inset:0;background:linear-gradient(#152a42bb,#152a42cc);display:flex;align-items:center;justify-content:center;color:white;text-align:center;padding:25px}
+#panel{max-width:420px;background:#101c2de8;border:1px solid #ffffff44;border-radius:22px;padding:28px;box-shadow:0 12px 40px #0006}
+#panel h1{margin:0 0 8px;font-size:28px}#panel p{line-height:1.5;color:#d8e6ef}
+#panel button{background:#d45b35;border:0;padding:15px 30px;font-size:16px}
+.small{font-size:11px;color:#b7c7d4}
+@media(min-width:800px){button{min-width:78px;min-height:64px;font-size:15px}#hud{font-size:17px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div id="title">MOUNTAIN RIDERS</div><div id="stats">0 km/h · Gear 1<br>Distance 0.00 km<br>Fuel 100%</div></div>
+<div id="hint">WORLD TOUR · FREE RIDE<br>WASD / Arrow keys</div>
+<div id="controls">
+ <div class="cluster"><button data-key="left">◀ LEFT</button><button data-key="right">RIGHT ▶</button></div>
+ <div class="cluster"><button data-key="gearDown">GEAR −</button><button data-key="brake">BRAKE</button><button data-key="throttle">THROTTLE</button><button data-key="gearUp">GEAR +</button></div>
+</div>
+<div id="start"><div id="panel"><h1>🏍️ MOUNTAIN RIDERS</h1><p>World Tour · Browser Prototype</p><p>Ride a mountain highway, steer through the valley, change gears and watch your fuel and distance.</p><button id="play">START RIDING</button><p class="small">Prototype 0.1 · Single-player preview. Online multiplayer is not included yet.</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8db8d5);scene.fog=new THREE.Fog(0x9bbbd0,90,420);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700);
+scene.add(new THREE.HemisphereLight(0xd8efff,0x48543d,2));
+const sun=new THREE.DirectionalLight(0xffe5bd,2.3);sun.position.set(-45,90,35);scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const roadMat=mat(0x33383d),lineMat=mat(0xe9dfb6),grassMat=mat(0x4b7047),rockMat=mat(0x68736f),snowMat=mat(0xdce5e5),bikeMat=mat(0x182b3b),redMat=mat(0xb53b27),rubber=mat(0x17191b),metal=mat(0x9ca6a8);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),grassMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.2;scene.add(ground);
+for(let i=0;i<24;i++){
+ const z=-i*22-10;
+ const road=new THREE.Mesh(new THREE.BoxGeometry(13,.22,24),roadMat);road.position.set(0,0,z);scene.add(road);
+ if(i%2===0){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,7),lineMat);stripe.position.set(0,.125,z);scene.add(stripe)}
+ for(const side of [-1,1]){
+  const h=24+Math.random()*25;
+  const hill=new THREE.Mesh(new THREE.ConeGeometry(h*.65,h,7),i%3===0?snowMat:rockMat);
+  hill.position.set(side*(28+Math.random()*22),h*.42,z-5+Math.random()*12);hill.rotation.y=Math.random()*2;scene.add(hill);
+  for(let t=0;t<2;t++){
+   const tree=new THREE.Mesh(new THREE.ConeGeometry(2.2,7,7),grassMat);
+   tree.position.set(side*(10+Math.random()*9),3.3,z+Math.random()*20);scene.add(tree);
+  }
+ }
+}
+// bike group, rear at negative z
+const bike=new THREE.Group();scene.add(bike);
+function box(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);parent.add(o);return o}
+function cyl(parent,x,y,z,rad,len,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,len,20),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);parent.add(o);return o}
+cyl(bike,0,.52,-.9,.48,.2,rubber);cyl(bike,0,.52,.92,.48,.2,rubber);
+box(bike,0,1.03,0,.28,.22,1.55,bikeMat);box(bike,0,1.28,.12,.72,.42,.72,redMat);box(bike,0,1.48,-.48,.55,.14,.65,mat(0x151719));box(bike,0,1.57,.74,1.05,.07,.08,metal);
+const fork1=box(bike,-.2,.91,.76,.07,.75,.08,metal),fork2=box(bike,.2,.91,.76,.07,.75,.08,metal);
+const rider= new THREE.Group();bike.add(rider);
+const torso=new THREE.Mesh(new THREE.BoxGeometry(.48,.65,.34),bikeMat);torso.position.set(0,1.9,-.05);rider.add(torso);
+const helmet=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),mat(0x202b37));helmet.position.set(0,2.35,.16);rider.add(helmet);
+const arms=box(rider,0,1.98,.42,.82,.12,.14,bikeMat);
+bike.position.set(0,0,5);
+let speed=0,gear=1,dist=0,fuel=100,steer=0,started=false;
+const keys={};
+function setKey(k,v){keys[k]=v}
+document.querySelectorAll('[data-key]').forEach(b=>{
+ const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true)});
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>setKey(k,false)));
+});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='e')gear=Math.min(6,gear+1);if(e.key==='q')gear=Math.max(1,gear-1)});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelector('#play').onclick=()=>{started=true;document.querySelector('#start').style.display='none'};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ if(started){
+  const accel=keys.throttle||keys.w||keys.arrowup,brake=keys.brake||keys.s||keys.arrowdown;
+  if(accel&&fuel>0)speed=Math.min(gear*8+8,speed+dt*5.5);else speed=Math.max(0,speed-dt*1.1);
+  if(brake)speed=Math.max(0,speed-dt*18);
+  const left=keys.left||keys.a||keys.arrowleft,right=keys.right||keys.d||keys.arrowright;
+  steer=THREE.MathUtils.damp(steer,left?-1:right?1:0,5,dt);
+  bike.position.x=THREE.MathUtils.clamp(bike.position.x+steer*speed*.027*dt,-5.2,5.2);
+  bike.rotation.z=-steer*.12;bike.rotation.y=-steer*.12;
+  dist+=speed*dt/3600;fuel=Math.max(0,fuel-speed*dt*.0006);
+  // Move scenery toward camera to create a continuous ride.
+  scene.children.forEach(o=>{if(o.userData.roadside){o.position.z+=speed*dt*.9;if(o.position.z>25)o.position.z-=528}});
+  document.querySelector('#stats').innerHTML=`${Math.round(speed*3.6)} km/h · Gear ${gear}<br>Distance ${dist.toFixed(2)} km<br>Fuel ${fuel.toFixed(0)}%`;
+ }
+ const target=new THREE.Vector3(bike.position.x,3.1,bike.position.z+8);
+ camera.position.lerp(new THREE.Vector3(bike.position.x*.55,4.2,bike.position.z+9),.08);camera.lookAt(target);
+ renderer.render(scene,camera);
+}
+animate();
+// mark all static environment objects for looping travel
+scene.children.forEach(o=>{if(o!==bike&&o!==ground&&o!==sun&&o!==camera&&o.geometry)o.userData.roadside=true});
+</script>
+</body></html>
