@@ -1,20 +1,32 @@
-MOUNTAIN RIDERS: WORLD TOUR — WEB VERSION
-==========================================
-This is a browser-playable single-player prototype.
+MOUNTAIN RIDERS: WORLD TOUR — UPGRADED BROWSER PROTOTYPE
 
-To test:
-- Open index.html in a modern browser with internet access.
-- Some browsers block ES modules from file:// URLs. For reliable testing, upload this folder to a static host.
+Files:
+- index.html: upgraded Three.js 3D browser demo
 
-To publish a public URL:
-1. Create a GitHub account and a new public repository named mountain-riders.
-2. Upload index.html to the repository root.
-3. In repository Settings > Pages, choose Deploy from a branch, branch main, folder /(root), Save.
-4. GitHub Pages will publish a public URL after deployment completes.
+How to update your existing GitHub Pages site:
+1. Open your mountain-riders repository on GitHub.
+2. Choose Add file > Upload files.
+3. Upload this index.html and choose to replace the existing file.
+4. Commit changes.
+5. Wait for GitHub Pages to deploy, then refresh your site.
 
-Alternative: drag the folder into Netlify Drop (https://app.netlify.com/drop) while signed in.
-The host provides a public URL you can share.
+Controls:
+- W / Up: throttle
+- S / Down: brake
+- A / Left and D / Right: steering
+- Q / E: gear down/up
+- C or CAMERA button: camera toggle
+- WEATHER button: clear / mist / sunset
+- R near the fuel station: refuel
+- Touch buttons are available on phones.
 
-The page loads Three.js from jsDelivr, so internet access is required.
-Online four-player multiplayer, real GIS road data, accurate branded bike assets, server-side rooms,
-accounts, and production optimization are not included in this prototype.
+Important limitations:
+This is a more detailed single-player 3D prototype with a generated motorcycle/rider,
+mountain scenery, roadside trees, a fuel stop, weather and camera controls. It is not
+a finished commercial-quality game. The route is an illustrative mountain-road scene,
+not surveyed real-world road geometry. It does not yet contain online multiplayer,
+voice chat, persistent accounts, real licensed motorcycle assets, or realistic
+simulation-grade vehicle physics. Those require additional assets, networking,
+testing and server infrastructure.
+
+Requires internet access to load Three.js from jsDelivr CDN.
